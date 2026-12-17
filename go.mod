@@ -13,6 +13,7 @@ require (
 	github.com/goodsign/monday v1.0.3
 	github.com/google/go-querystring v1.2.0
 	github.com/google/uuid v1.6.0
+	github.com/hebcal/hebcal-go v0.81.0
 	github.com/klauspost/compress v1.20.5
 	github.com/labstack/echo/v5 v5.4.7
 	github.com/mcuadros/go-defaults v1.2.0
@@ -62,6 +63,7 @@ require (
 	github.com/gohugoio/hashstructure v1.1.0 // indirect
 	github.com/gohugoio/hugo v0.170.0 // indirect
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
+	github.com/hebcal/noaa-go v1.0.0 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
