@@ -796,10 +796,12 @@ func handleRelativeAssetConfig(c *config.Config, options common.ViewImageDataOpt
 }
 
 // handleFaceProcessing processes face detection and drawing for an image.
-// Checks for faces if smart-zoom is enabled and draws faces if configured.
+// Checks for faces if the image effect, image fit or birthday balloons need them
+// and draws faces if configured.
 // Returns the processed image.
 func handleFaceProcessing(img image.Image, asset *immich.Asset, config config.Config, metadata requestMetadata) image.Image {
-	if strings.EqualFold(config.ImageEffect, "smart-zoom") || (strings.EqualFold(config.ImageFit, "cover") && !strings.EqualFold(config.ImageEffect, "zoom")) {
+	isZoom := strings.EqualFold(config.ImageEffect, "zoom")
+	if strings.EqualFold(config.ImageEffect, "smart-zoom") || (strings.EqualFold(config.ImageFit, "cover") && !isZoom) || (config.Birthdays.Enabled && !isZoom) {
 		asset.AddFaces(metadata.requestID, metadata.deviceID)
 	}
 

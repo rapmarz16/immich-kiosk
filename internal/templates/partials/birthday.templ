@@ -1,20 +1,105 @@
 package partials
 
+import (
+	"github.com/damongolding/immich-kiosk/internal/birthday"
+	"github.com/damongolding/immich-kiosk/internal/common"
+	"github.com/damongolding/immich-kiosk/internal/immich"
+	"strings"
+)
+
+// birthdayPerson is a birthday person, as birthday-balloons.ts reads them.
+type birthdayPerson struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func birthdayPeople(celebrants []birthday.Celebrant) []birthdayPerson {
+	people := make([]birthdayPerson, len(celebrants))
+	for i, c := range celebrants {
+		people[i] = birthdayPerson{ID: c.ID, Name: c.Name}
+	}
+	return people
+}
+
+// birthdayFace is a face's position, as fractions of the image's size.
+type birthdayFace struct {
+	ID string  `json:"id"` // person ID, or "" if unknown
+	X1 float64 `json:"x1"`
+	Y1 float64 `json:"y1"`
+	X2 float64 `json:"x2"`
+	Y2 float64 `json:"y2"`
+}
+
+func birthdayFaces(asset immich.Asset) []birthdayFace {
+	faces := []birthdayFace{}
+
+	add := func(personID string, f immich.Face) {
+		if f.ImageWidth <= 0 || f.ImageHeight <= 0 {
+			return
+		}
+
+		// Boxes can go past the edge of the image.
+		fraction := func(value, size int) float64 {
+			return min(max(float64(value)/float64(size), 0), 1)
+		}
+
+		face := birthdayFace{
+			ID: personID,
+			X1: fraction(f.BoundingBoxX1, f.ImageWidth),
+			Y1: fraction(f.BoundingBoxY1, f.ImageHeight),
+			X2: fraction(f.BoundingBoxX2, f.ImageWidth),
+			Y2: fraction(f.BoundingBoxY2, f.ImageHeight),
+		}
+		if face.X2 > face.X1 && face.Y2 > face.Y1 {
+			faces = append(faces, face)
+		}
+	}
+
+	for _, person := range asset.People {
+		for _, f := range person.Faces {
+			add(person.ID, f)
+		}
+	}
+	for _, f := range asset.UnassignedFaces {
+		add("", f)
+	}
+
+	return faces
+}
+
+// showBirthdayBalloons reports whether a photo can have balloons. They can't
+// follow a face that moves, so live photos and zoom effects don't have them.
+func showBirthdayBalloons(viewData common.ViewData, asset immich.Asset) bool {
+	return viewData.Birthdays.Enabled &&
+		!viewData.DisableUI &&
+		!(viewData.LivePhotos && asset.LivePhotoVideoID != "") &&
+		!strings.EqualFold(viewData.ImageEffect, "zoom") &&
+		!strings.EqualFold(viewData.ImageEffect, "smart-zoom")
+}
+
+// BirthdayBalloons holds the positions of a photo's faces. birthday-balloons.ts
+// draws the balloons inside it, for whoever has a birthday at the time.
+templ BirthdayBalloons(viewData common.ViewData, asset immich.Asset) {
+	if showBirthdayBalloons(viewData, asset) {
+		<div class="birthday--balloons" data-faces={ templ.JSONString(birthdayFaces(asset)) }></div>
+	}
+}
+
 // Birthday is the placeholder for the birthday banner. It is always requested
 // again, so the banner appears and disappears at midnight and sunset.
 templ Birthday() {
 	<div id="birthday-container" hx-post="/birthday" hx-swap="innerHTML" hx-trigger="load, every 60s"></div>
 }
 
-// BirthdayBanner renders the banner, or nothing without a message. birthday.ts
+// BirthdayBanner renders the banner, or nothing without any birthdays. birthday.ts
 // fits it between the clock and the weather, and draws the bunting.
-templ BirthdayBanner(message string) {
-	if message != "" {
-		<div class="birthday">
+templ BirthdayBanner(celebrants []birthday.Celebrant) {
+	if len(celebrants) > 0 {
+		<div class="birthday" data-people={ templ.JSONString(birthdayPeople(celebrants)) }>
 			<svg class="birthday--bunting" aria-hidden="true"></svg>
 			<div class="birthday--pill">
 				@birthdayCake()
-				<span class="birthday--message">{ message }</span>
+				<span class="birthday--message">{ birthday.Message(celebrants) }</span>
 				@birthdayHat()
 			</div>
 		</div>

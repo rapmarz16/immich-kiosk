@@ -96,8 +96,9 @@ One balloon for each birthday person, in every still photo on screen, including 
 1. Map Immich's face boxes to screen positions, allowing for image size, `image_fit` and the crop.
 2. Skip the balloon if the person's face is cropped out of view.
 3. Try a full-size balloon above the head, then up and to the right, then up and to the left.
-4. Try the same three spots with a smaller balloon and no name.
-5. If nothing fits, show no balloon.
+4. Try beside the head, on the right and then the left.
+5. Try the same five spots with a smaller balloon and no name.
+6. If nothing fits, show no balloon.
 
 A spot is valid only if the balloon **and its string**:
 
@@ -147,7 +148,9 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 | `internal/birthday/` | Date rules, ages, wording, who qualifies, caching |
 | `internal/routes/routes_birthday.go` | `/birthday` endpoint |
 | `internal/templates/partials/birthday.templ` | Banner |
-| `frontend/src/ts/birthday.ts` | Balloon placement |
+| `frontend/src/ts/birthday.ts` | Banner placement |
+| `frontend/src/ts/birthday-balloons.ts` | Balloon placement |
+| `frontend/src/ts/birthday-utils.ts` | Shared helpers |
 | `frontend/src/css/birthday.css` | Styling |
 
 ### Small edits
@@ -185,10 +188,10 @@ Matching in the browser matters. Photos are prepared ahead of time and can be re
 
 **Settled: one Immich account.** All album photos, including those added through upload links, belong to the same Immich user, and the frames use that user's API key. Every face is therefore in one list of people. If another Immich user ever adds photos to a frame's album, revisit this, because Immich keeps people separately for each user.
 
-Confirm these on the test container:
+Both were checked against Immich:
 
 1. **Combined search:** settled. Immich 3.4.3 combines person and album in one search. Sampled results had the right person and the right album.
-2. **Face positions** (before step 5): face boxes line up on rotated phone photos.
+2. **Face positions:** settled. Face boxes match the shape of Immich's preview images, including rotated phone photos. Some go slightly past the edge, so they are trimmed.
 
 ## 9. Tests
 

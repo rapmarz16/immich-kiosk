@@ -166,6 +166,7 @@ templ renderSingleImage(viewData common.ViewData, imageData common.ViewImageData
 	}}
 	@renderImageBackground(viewData, imageData)
 	@renderImage(viewData, imageData, viewData.Assets[imageIndex].ImmichAsset.Tags...)
+	@partials.BirthdayBalloons(viewData, imageData.ImmichAsset)
 	if livePhotos {
 		@renderLivePhoto(viewData, imageData)
 	}

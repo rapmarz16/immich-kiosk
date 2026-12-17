@@ -36,6 +36,6 @@ func Birthday(baseConfig *config.Config, com *common.Common, finder *birthday.Fi
 		// must not cancel the lookup.
 		celebrants := finder.Today(com.Context(), requestData.RequestConfig)
 
-		return Render(c, http.StatusOK, partials.BirthdayBanner(birthday.Message(celebrants)))
+		return Render(c, http.StatusOK, partials.BirthdayBanner(celebrants))
 	}
 }

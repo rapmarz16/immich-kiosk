@@ -1,19 +1,23 @@
+import { drawBalloons } from "./birthday-balloons";
+import { contentRect, svgPath } from "./birthday-utils";
+
 /** Text sizes to try, largest first. */
 const SCALES = [1, 0.9, 0.8, 0.7];
 
 const FLAG_COLOURS = ["#D4537E", "#EF9F27", "#1D9E75", "#378ADD"];
 
-const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-
 /**
- * Fits the birthday banner between the clock and weather, and refits it when
- * the banner, clock, weather or screen changes.
+ * Fits the birthday banner between the clock and weather, and adds balloons to
+ * the photos. Both are redone when anything they have to fit around changes.
  */
 export function initBirthday(): void {
     const container = document.getElementById("birthday-container");
     if (!container) return;
 
-    const refit = () => fitBanner(container);
+    const refit = () => {
+        fitBanner(container);
+        drawBalloons();
+    };
 
     container.addEventListener("htmx:afterSwap", refit);
     window.addEventListener("resize", refit);
@@ -24,6 +28,10 @@ export function initBirthday(): void {
         const element = document.getElementById(id);
         if (element) observer.observe(element);
     }
+
+    const kiosk = document.getElementById("kiosk");
+    if (kiosk)
+        new MutationObserver(drawBalloons).observe(kiosk, { childList: true });
 }
 
 /**
@@ -135,23 +143,6 @@ function drawBunting(banner: HTMLElement): void {
     });
 
     bunting.replaceChildren(string, ...flags);
-}
-
-function svgPath(d: string): SVGPathElement {
-    const path = document.createElementNS(SVG_NAMESPACE, "path");
-    path.setAttribute("d", d);
-    return path;
-}
-
-/** Returns the area an element's content covers, or null if it has none. */
-function contentRect(element: HTMLElement | null): DOMRect | null {
-    if (!element) return null;
-
-    const range = document.createRange();
-    range.selectNodeContents(element);
-
-    const rect = range.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 ? rect : null;
 }
 
 function rootFontSize(): number {
