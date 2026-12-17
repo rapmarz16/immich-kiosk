@@ -78,6 +78,9 @@ templ Home(viewData common.ViewData, secret string) {
 								@partials.Weather(viewData.Theme, rotatingLocations, viewData.Weather.RotationInterval)
 							}
 						</div>
+						if viewData.Birthdays.Enabled {
+							@partials.Birthday()
+						}
 					</section>
 				}
 				if !viewData.DisableNavigation {

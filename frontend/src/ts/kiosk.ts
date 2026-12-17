@@ -1,6 +1,7 @@
 import { formatRFC3339 } from "date-fns/formatRFC3339";
 import htmx from "htmx.org";
 import "htmx-ext-sse";
+import { initBirthday } from "./birthday";
 import type { TimeFormat } from "./clock";
 import { initClock } from "./clock";
 import {
@@ -191,6 +192,8 @@ async function init(): Promise<void> {
             kioskData.langCode,
         );
     }
+
+    initBirthday();
 
     if ("serviceWorker" in navigator) {
         navigator.serviceWorker

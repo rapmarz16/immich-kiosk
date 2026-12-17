@@ -1,0 +1,69 @@
+/* --- birthday banner --- */
+
+/* birthday.ts sets the size and position so it fits between the clock and weather */
+#birthday-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--z-clock) + 1);
+    width: 100%;
+    pointer-events: none;
+}
+
+.sleep #birthday-container {
+    display: none;
+}
+
+.birthday {
+    position: absolute;
+    top: 1.6rem;
+    left: 0;
+    width: max-content;
+    max-width: 100%;
+    font-size: 1.25rem;
+    font-weight: bold;
+    line-height: 1.25;
+    color: #fff;
+}
+
+.birthday--pill {
+    position: relative;
+    display: flex;
+    gap: 0.9em;
+    align-items: center;
+    padding: 0.5em 1.9em 0.5em 0.8em;
+    background-color: rgba(0, 0, 0, 0.55);
+    border-radius: 1.6em;
+}
+
+.birthday--cake {
+    flex: none;
+    width: 1.9em;
+    height: 1.9em;
+}
+
+.birthday--message {
+    min-width: 0;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.birthday--hat {
+    position: absolute;
+    top: -1.05em;
+    right: -0.35em;
+    width: 1.4em;
+    height: 2em;
+    transform: rotate(24deg);
+}
+
+.birthday--bunting {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 1.4em;
+    margin-top: -0.1em;
+    overflow: visible;
+}

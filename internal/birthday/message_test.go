@@ -17,8 +17,8 @@ func TestMessage(t *testing.T) {
 		{"English", []Celebrant{sarah}, "Happy 7th Birthday, Sarah! (English)"},
 		{"Hebrew", []Celebrant{moshe}, "Happy 12th Birthday, Moshe! (Hebrew)"},
 		{"both calendars", []Celebrant{both}, "Happy 7th Birthday, Sarah! (English & Hebrew)"},
-		{"two people", []Celebrant{sarah, moshe}, "Happy Birthday, Sarah (7, English) and Moshe (12, Hebrew)!"},
-		{"three people", []Celebrant{dina, moshe, both}, "Happy Birthday, Dina (40, English), Moshe (12, Hebrew) and Sarah (7, English & Hebrew)!"},
+		{"two people", []Celebrant{sarah, moshe}, "Happy Birthday, Sarah\u00a0(7,\u00a0English) and Moshe\u00a0(12,\u00a0Hebrew)!"},
+		{"three people", []Celebrant{dina, moshe, both}, "Happy Birthday, Dina\u00a0(40,\u00a0English), Moshe\u00a0(12,\u00a0Hebrew) and Sarah\u00a0(7,\u00a0English & Hebrew)!"},
 	}
 
 	for _, tt := range tests {
@@ -27,6 +27,13 @@ func TestMessage(t *testing.T) {
 				t.Errorf("Message() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestMessageIsolatesHebrewNames(t *testing.T) {
+	got := Message([]Celebrant{{Name: "שרה", Age: 7, Hebrew: true}})
+	if want := "Happy 7th Birthday, \u2068שרה\u2069! (Hebrew)"; got != want {
+		t.Errorf("Message() = %q, want %q", got, want)
 	}
 }
 

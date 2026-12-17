@@ -273,6 +273,8 @@ func main() {
 
 	e.POST("/weather", routes.Weather(baseConfig))
 
+	e.POST("/birthday", routes.Birthday(baseConfig, c, birthdays))
+
 	e.GET("/sleep", routes.Sleep(baseConfig))
 
 	e.Match([]string{http.MethodGet, http.MethodPost}, "/cache/flush", routes.FlushCache(baseConfig, c))

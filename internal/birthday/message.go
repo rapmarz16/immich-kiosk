@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Message returns the banner text for the celebrants, or "" if there are none.
@@ -13,17 +14,27 @@ func Message(celebrants []Celebrant) string {
 		return ""
 	case 1:
 		c := celebrants[0]
-		return fmt.Sprintf("Happy %s Birthday, %s! (%s)", ordinal(c.Age), c.Name, c.calendars())
+		return fmt.Sprintf("Happy %s Birthday, %s! (%s)", ordinal(c.Age), isolate(c.Name), c.calendars())
 	}
 
 	parts := make([]string, len(celebrants))
 	for i, c := range celebrants {
-		parts[i] = fmt.Sprintf("%s (%d, %s)", c.Name, c.Age, c.calendars())
+		// The no-break spaces keep the age on the same line as the name.
+		parts[i] = fmt.Sprintf("%s\u00a0(%d,\u00a0%s)", isolate(c.Name), c.Age, c.calendars())
 	}
 
 	last := len(parts) - 1
 
 	return fmt.Sprintf("Happy Birthday, %s and %s!", strings.Join(parts[:last], ", "), parts[last])
+}
+
+// isolate stops a name in Hebrew or Arabic letters from reordering the age and
+// punctuation after it. It adds invisible characters, so other names are left alone.
+func isolate(name string) string {
+	if strings.ContainsFunc(name, func(r rune) bool { return unicode.In(r, unicode.Hebrew, unicode.Arabic) }) {
+		return "\u2068" + name + "\u2069"
+	}
+	return name
 }
 
 // calendars names the calendar(s) the birthday falls in.
