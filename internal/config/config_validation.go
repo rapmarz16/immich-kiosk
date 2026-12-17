@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"charm.land/log/v2"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
@@ -556,6 +557,35 @@ func (c *Config) checkOffline() {
 			log.Warn("Invalid expiration_hours value. Using default: 72", "expiration_hours", c.OfflineMode.ExpirationHours)
 			c.OfflineMode.ExpirationHours = 72
 		}
+	}
+}
+
+// checkBirthdays cleans the birthday people lists, falls back to the default
+// for an invalid min_photos, and clears test_date if it is malformed or debug is off.
+func (c *Config) checkBirthdays() {
+	if c.Birthdays.MinPhotos < 1 {
+		log.Warn("Invalid birthdays min_photos value. Using default: 3", "min_photos", c.Birthdays.MinPhotos)
+		c.Birthdays.MinPhotos = 3
+	}
+
+	c.Birthdays.ExcludedPeople = c.cleanupSlice(c.Birthdays.ExcludedPeople, "PERSON_ID")
+	c.Birthdays.BornAfterSunset = c.cleanupSlice(c.Birthdays.BornAfterSunset, "PERSON_ID")
+	c.checkIDs("birthdays.excluded_people", c.Birthdays.ExcludedPeople, false, false)
+	c.checkIDs("birthdays.born_after_sunset", c.Birthdays.BornAfterSunset, false, false)
+
+	if c.Birthdays.TestDate == "" {
+		return
+	}
+
+	if !c.Kiosk.Debug {
+		log.Warn("birthdays test_date is ignored unless debug is enabled")
+		c.Birthdays.TestDate = ""
+		return
+	}
+
+	if _, err := time.Parse(BirthdayTestDateLayout, c.Birthdays.TestDate); err != nil {
+		log.Warn("Invalid birthdays test_date. Ignoring it", "test_date", c.Birthdays.TestDate, "expected format", BirthdayTestDateLayout)
+		c.Birthdays.TestDate = ""
 	}
 }
 

@@ -635,6 +635,38 @@
         }
       }
     },
+    "birthdays": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "min_photos": {
+          "type": "integer",
+          "default": 3,
+          "description": "How many assets a person needs in the configured album(s) before their birthday is shown"
+        },
+        "excluded_people": {
+          "type": ["string", "array"],
+          "items": {
+            "type": "string"
+          },
+          "description": "IDs of people whose birthdays are never shown"
+        },
+        "born_after_sunset": {
+          "type": ["string", "array"],
+          "items": {
+            "type": "string"
+          },
+          "description": "IDs of people whose Hebrew birth date is the day after their Immich birth date"
+        },
+        "test_date": {
+          "type": "string",
+          "description": "Pretend it is this date and time, e.g. 2027-03-14T19:30. Only used when debug is enabled"
+        }
+      }
+    },
     "use_offline_mode": {
       "type": "boolean"
     },

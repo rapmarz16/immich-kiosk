@@ -168,6 +168,17 @@ more_info:
 #   parallel_downloads: 1
 #   expiration_hours: 0
 
+## Birthdays - show a banner and balloons on English and Hebrew birthdays
+## People need a name and birth date in Immich, and photos in the album(s) being shown
+# birthdays:
+#   enabled: false
+#   min_photos: 3 # photos a person needs in the album(s)
+#   excluded_people: # never show these people
+#     - "PERSON_ID"
+#   born_after_sunset: # moves their Hebrew birthday one day later
+#     - "PERSON_ID"
+#   test_date: "" # e.g. "2027-03-14T19:30". Only works when debug is true
+
 ## Options that can NOT be changed via url params
 kiosk:
   port: 3000

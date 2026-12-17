@@ -84,6 +84,24 @@ type OfflineMode struct {
 	Enabled bool `yaml:"enabled" mapstructure:"enabled" default:"false"`
 }
 
+// Birthdays configures the birthday banner and balloons.
+// These settings can't be changed via URL queries.
+type Birthdays struct {
+	// Enabled indicates whether birthdays are shown
+	Enabled bool `json:"enabled" yaml:"enabled" mapstructure:"enabled" default:"false"`
+	// MinPhotos is how many assets a person needs in the configured album(s) before their birthday is shown
+	MinPhotos int `json:"minPhotos" yaml:"min_photos" mapstructure:"min_photos" default:"3"`
+	// ExcludedPeople are IDs of people whose birthdays are never shown
+	ExcludedPeople []string `json:"excludedPeople" yaml:"excluded_people" mapstructure:"excluded_people" default:"[]" redact:"true"`
+	// BornAfterSunset are IDs of people whose Hebrew birth date is the day after their Immich birth date
+	BornAfterSunset []string `json:"bornAfterSunset" yaml:"born_after_sunset" mapstructure:"born_after_sunset" default:"[]" redact:"true"`
+	// TestDate replaces the current time, in BirthdayTestDateLayout. Only used when debug is enabled
+	TestDate string `json:"testDate" yaml:"test_date" mapstructure:"test_date" default:""`
+}
+
+// BirthdayTestDateLayout is the format of Birthdays.TestDate.
+const BirthdayTestDateLayout = "2006-01-02T15:04"
+
 type Redirects struct {
 	ShowAlbums bool           `yaml:"show_albums" mapstructure:"show_albums" default:"false"`
 	Items      []RedirectItem `yaml:"items" mapstructure:"items" default:"[]"`
@@ -553,6 +571,8 @@ type Config struct {
 	OfflineMode    OfflineMode `json:"offlineMode" yaml:"offline_mode" mapstructure:"offline_mode"`
 	UseOfflineMode bool        `json:"useOfflineMode" yaml:"use_offline_mode" mapstructure:"use_offline_mode" query:"use_offline_mode" form:"use_offline_mode" default:"false"`
 
+	Birthdays Birthdays `json:"birthdays" yaml:"birthdays" mapstructure:"birthdays"`
+
 	// CacheDuration user specified duration (in seconds) for which cache entries should be kept before expiring.
 	CacheDuration int `json:"cacheDuration" yaml:"cache_duration" mapstructure:"cache_duration" query:"cache_duration" form:"cache_duration" default:"0"`
 
@@ -627,6 +647,11 @@ func bindEnvironmentVariables(v *viper.Viper) error {
 		{"offline_mode.number_of_assets", "KIOSK_OFFLINE_MODE_NUMBER_OF_ASSETS"},
 		{"offline_mode.max_size", "KIOSK_OFFLINE_MODE_MAX_SIZE"},
 		{"offline_mode.expiration_hours", "KIOSK_OFFLINE_MODE_EXPIRATION_HOURS"},
+		{"birthdays.enabled", "KIOSK_BIRTHDAYS_ENABLED"},
+		{"birthdays.min_photos", "KIOSK_BIRTHDAYS_MIN_PHOTOS"},
+		{"birthdays.excluded_people", "KIOSK_BIRTHDAYS_EXCLUDED_PEOPLE"},
+		{"birthdays.born_after_sunset", "KIOSK_BIRTHDAYS_BORN_AFTER_SUNSET"},
+		{"birthdays.test_date", "KIOSK_BIRTHDAYS_TEST_DATE"},
 	}
 
 	for _, bv := range bindVars {
@@ -780,6 +805,7 @@ func (c *Config) Load() error {
 	c.checkVideoCacheDuration()
 	c.checkRedirects()
 	c.checkOffline()
+	c.checkBirthdays()
 	c.checkBurnIn()
 	c.checkImageDelivery()
 	c.checkCollageSource()
