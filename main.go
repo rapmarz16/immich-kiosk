@@ -27,6 +27,7 @@ import (
 	"github.com/labstack/echo/v5/middleware"
 	"golang.org/x/time/rate"
 
+	"github.com/damongolding/immich-kiosk/internal/birthday"
 	"github.com/damongolding/immich-kiosk/internal/cache"
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/config"
@@ -167,6 +168,18 @@ func main() {
 		return nil
 	})
 
+	birthdays := birthday.NewFinder()
+	postConfigReloadFuncs = append(postConfigReloadFuncs, func(newCfg config.Config) error {
+		if newCfg.Birthdays.Enabled {
+			go func() {
+				if err := birthdays.LogUpcoming(c.Context(), newCfg); err != nil {
+					log.Error("getting upcoming birthdays", "err", err)
+				}
+			}()
+		}
+		return nil
+	})
+
 	if baseConfig.Kiosk.WatchConfig {
 		log.Info("Watching config for changes", "file", baseConfig.V.ConfigFileUsed())
 		baseConfig.WatchConfig(c.Context(), postConfigReloadFuncs...)
@@ -280,6 +293,8 @@ func main() {
 	for _, w := range baseConfig.Weather.Locations {
 		go weather.AddWeatherLocationWithForecast(c.Context(), w)
 	}
+
+	go birthdays.RunLog(c.Context(), func() config.Config { return *baseConfig })
 
 	if logLevel == log.ErrorLevel || logLevel == log.WarnLevel {
 		lipgloss.Printf("\nKiosk listening on port %s\n\n", versionStyle(strconv.Itoa(baseConfig.Kiosk.Port)))

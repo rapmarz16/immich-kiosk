@@ -187,7 +187,7 @@ Matching in the browser matters. Photos are prepared ahead of time and can be re
 
 Confirm these on the test container:
 
-1. **Combined search** (before step 3 of the build): Immich 3.4.2 returns the right count for person and album together.
+1. **Combined search:** settled. Immich 3.4.3 combines person and album in one search. Sampled results had the right person and the right album.
 2. **Face positions** (before step 5): face boxes line up on rotated phone photos.
 
 ## 9. Tests

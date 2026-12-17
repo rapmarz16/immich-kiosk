@@ -52,10 +52,6 @@ func NewCalendar(settings config.Birthdays, weather config.WeatherConfig) *Calen
 		c.bornAfterSunset[id] = struct{}{}
 	}
 
-	if c.location == nil {
-		log.Warn("Hebrew birthdays are off. They need a weather location with lat and lon to calculate sunset")
-	}
-
 	if settings.TestDate != "" {
 		t, err := time.ParseInLocation(config.BirthdayTestDateLayout, settings.TestDate, time.Local)
 		if err != nil {
@@ -104,14 +100,19 @@ func (c *Calendar) On(now time.Time, people []Person) []Celebrant {
 		}
 	}
 
+	sortCelebrants(celebrants)
+
+	return celebrants
+}
+
+// sortCelebrants orders by name, so the banner doesn't change between refreshes.
+func sortCelebrants(celebrants []Celebrant) {
 	slices.SortFunc(celebrants, func(a, b Celebrant) int {
 		return cmp.Or(
 			strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
 			strings.Compare(a.ID, b.ID),
 		)
 	})
-
-	return celebrants
 }
 
 // englishBirthday returns the age turned today, and false if it isn't their
