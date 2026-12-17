@@ -58,9 +58,10 @@ function drawOnPhoto(layer: HTMLElement, people: Person[]): void {
     if (!people.some((person) => faces.some((face) => face.id === person.id)))
         return;
 
-    const image = layer.parentElement?.querySelector<HTMLImageElement>(
-        ".frame--image img",
-    );
+    const image =
+        layer.parentElement?.querySelector<HTMLImageElement>(
+            ".frame--image img",
+        );
     if (!image) return;
 
     if (image.naturalWidth === 0) {
@@ -69,7 +70,12 @@ function drawOnPhoto(layer: HTMLElement, people: Person[]): void {
     }
 
     const photo = imageBox(image, layer);
-    const area = { x1: 0, y1: 0, x2: layer.clientWidth, y2: layer.clientHeight };
+    const area = {
+        x1: 0,
+        y1: 0,
+        x2: layer.clientWidth,
+        y2: layer.clientHeight,
+    };
     const placedFaces = faces.map((face) => ({
         id: face.id,
         x1: photo.x1 + face.x1 * (photo.x2 - photo.x1),
@@ -91,9 +97,7 @@ function drawOnPhoto(layer: HTMLElement, people: Person[]): void {
         if (!balloon) return;
 
         blocked.push(...balloonBoxes(balloon));
-        svg.append(
-            draw(balloon, person.name, COLOURS[index % COLOURS.length]),
-        );
+        svg.append(draw(balloon, person.name, COLOURS[index % COLOURS.length]));
     });
 
     layer.append(svg);
@@ -163,7 +167,10 @@ function overlays(layer: HTMLElement): Box[] {
     ])
         add(document.querySelector(selector)?.getBoundingClientRect(), still);
     for (const selector of [".asset--metadata", ".asset-metadata-qr"])
-        add(contentRect(layer.parentElement?.querySelector(selector) ?? null), moving);
+        add(
+            contentRect(layer.parentElement?.querySelector(selector) ?? null),
+            moving,
+        );
 
     return boxes;
 }
@@ -176,8 +183,10 @@ function restingPosition(element: HTMLElement): Point {
         current instanceof HTMLElement;
         current = current.offsetParent
     ) {
-        position.x += current.offsetLeft + (current === element ? 0 : current.clientLeft);
-        position.y += current.offsetTop + (current === element ? 0 : current.clientTop);
+        position.x +=
+            current.offsetLeft + (current === element ? 0 : current.clientLeft);
+        position.y +=
+            current.offsetTop + (current === element ? 0 : current.clientTop);
     }
     return position;
 }
@@ -386,9 +395,7 @@ function nameLabel(
     lines.forEach((line, i) => {
         const tspan = svgElement("tspan", {
             x: centre.x,
-            y:
-                centre.y +
-                fontSize * (0.4 + 1.1 * (i - (lines.length - 1) / 2)),
+            y: centre.y + fontSize * (0.4 + 1.1 * (i - (lines.length - 1) / 2)),
         });
         tspan.textContent = line;
         text.append(tspan);

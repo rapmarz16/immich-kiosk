@@ -6,8 +6,8 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
     attributes: Record<string, string | number>,
 ): SVGElementTagNameMap[K] {
     const element = document.createElementNS(SVG_NAMESPACE, name);
-    for (const [key, value] of Object.entries(attributes))
-        element.setAttribute(key, `${value}`);
+    for (const key of Object.keys(attributes))
+        element.setAttribute(key, `${attributes[key]}`);
     return element;
 }
 
