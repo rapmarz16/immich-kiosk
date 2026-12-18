@@ -61,6 +61,42 @@ func TestBirthday(t *testing.T) {
 	}
 }
 
+func TestBirthdayWithAnniversary(t *testing.T) {
+	anniversary := config.Anniversary{Names: "Moshe & Sarah", Date: "2001-06-15", Calendar: config.AnniversaryEnglish}
+
+	t.Run("on a second line", func(t *testing.T) {
+		rt := newRouteTest(t)
+		rt.cfg.Birthdays = config.Birthdays{Enabled: true, MinPhotos: 3, TestDate: "2026-06-15T12:00", Anniversaries: []config.Anniversary{anniversary}}
+		rt.immich.Handle("GET /api/people", respondJSON(http.StatusOK,
+			`{"people":[{"id":"person","name":"Sarah","birthDate":"2019-06-15"}]}`))
+		rt.immich.Handle("POST /api/search/metadata", respondJSON(http.StatusOK,
+			`{"assets":{"items":[{"id":"1"},{"id":"2"},{"id":"3"}]}}`))
+
+		rec, err := rt.servePost(Birthday(rt.cfg, common.New(), birthday.NewFinder()), "/birthday", url.Values{"album": {"11111111-1111-1111-1111-111111111111"}})
+		if err != nil {
+			t.Fatalf("Birthday() error = %v", err)
+		}
+
+		want := "Happy 7th Birthday, Sarah! (English)<br> Happy 25th Anniversary, Moshe &amp; Sarah! (English)"
+		if body := strings.Join(strings.Fields(rec.Body.String()), " "); !strings.Contains(body, want) {
+			t.Errorf("body = %q, want it to contain %q", body, want)
+		}
+	})
+
+	t.Run("without an album", func(t *testing.T) {
+		rt := newRouteTest(t)
+		rt.cfg.Birthdays = config.Birthdays{Enabled: true, MinPhotos: 3, TestDate: "2026-06-15T12:00", Anniversaries: []config.Anniversary{anniversary}}
+
+		rec, err := rt.servePost(Birthday(rt.cfg, common.New(), birthday.NewFinder()), "/birthday", url.Values{})
+		if err != nil {
+			t.Fatalf("Birthday() error = %v", err)
+		}
+		if want := "Happy 25th Anniversary, Moshe &amp; Sarah! (English)"; !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("body = %q, want it to contain %q", rec.Body.String(), want)
+		}
+	})
+}
+
 func TestHomeBirthdayPlaceholder(t *testing.T) {
 	tests := []struct {
 		name      string

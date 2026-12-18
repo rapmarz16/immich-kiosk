@@ -9,6 +9,8 @@ On someone's English or Hebrew birthday, the frame shows **a banner, all day**, 
 
 It uses the names and birth dates already in Immich.
 
+The same banner also shows **wedding anniversaries**, English and Hebrew. Immich has no anniversary dates, so they are listed in each frame's `config.yaml` (section 5).
+
 ### Not included
 
 - Changing which photos are shown, or how often
@@ -77,11 +79,21 @@ All times use the container's `TZ`.
 - Ordinals must be right: 1st, 2nd, 3rd, 11th, 12th, 13th, 21st, 112th.
 - People are ordered by name so the text does not change between refreshes.
 
+### Anniversaries
+
+| Case | Text |
+|---|---|
+| One | Happy 25th Anniversary, Moshe & Sarah! (English & Hebrew) |
+| Two or more | Happy Anniversary, Moshe & Sarah (25, English) and Dina & Avi (40, Hebrew)! |
+| Own wording | The entry's `message`, with `{years}` (25), `{nth}` (25th) and `{calendar}` (English & Hebrew) filled in |
+
+When birthdays and anniversaries fall on the same day, the pill has a line for each: birthdays, then anniversaries in the standard wording, then each one with its own wording.
+
 ### Layout
 
 - Top centre, between the clock and the weather, above the photo and below menus.
 - It must never overlap the clock, date, weather or progress bar, including at `font_size: 200`.
-- If it does not fit, wrap to two lines, then shrink the text. If it still does not fit, as on a narrow portrait screen, move it below the clock.
+- If it does not fit, wrap each line onto two, then shrink the text. If it still does not fit, as on a narrow portrait screen, move it below the clock.
 - Hidden when `disable_ui` is on and during sleep mode. It dims with the other elements for burn-in protection.
 
 ## 5. Settings
@@ -92,8 +104,29 @@ birthdays:
   min_photos: 3
   excluded_people: []     # Immich person IDs
   born_after_sunset: []   # Immich person IDs
+  anniversaries: []       # see below
   test_date: ""           # e.g. 2027-03-14T19:30; works only when kiosk.debug is on
 ```
+
+### Anniversaries
+
+Each frame lists its own, in its `config.yaml`. They are not available as environment variables.
+
+```yaml
+birthdays:
+  anniversaries:
+    - names: Moshe & Sarah    # shown exactly as written
+      date: 2001-06-24        # English wedding date; quotes are optional
+      after_sunset: true      # optional; the wedding was after sunset, so the Hebrew date is a day later
+      calendar: both          # optional; both (default), english or hebrew
+      message: "Mazel tov on your {nth} anniversary!"   # optional; replaces the standard wording
+```
+
+- The Hebrew date is worked out from the English date, with the same rules as birthdays: sunset to sunset, `after_sunset` moves it a day later, and Adar follows hebcal's anniversary rules.
+- 29 February shows on 28 February in common years.
+- There is no photo rule: every listed anniversary is shown.
+- An entry with no names, a bad date or an unknown calendar is skipped with a warning that gives its number, not its names. The rest still work.
+- The daily log lists the anniversaries in the next 30 days.
 
 | Variable | Example |
 |---|---|
@@ -113,7 +146,7 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 
 | File | Purpose |
 |---|---|
-| `internal/birthday/` | Date rules, ages, wording, who qualifies, caching |
+| `internal/birthday/` | Date rules, ages, wording, who qualifies, caching, anniversaries |
 | `internal/routes/routes_birthday.go` | `/birthday` endpoint |
 | `internal/templates/partials/birthday.templ` | Banner |
 | `frontend/src/ts/birthday.ts` | Banner placement |
@@ -121,7 +154,7 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 
 ### Small edits
 
-- `internal/config/config.go`, `config.schema.json`, `config.example.yaml`: settings and environment variables
+- `internal/config/config.go`, `config.schema.json`, `config.example.yaml`: settings and environment variables. The config also accepts YAML dates without quotes, which YAML would otherwise read as times.
 - `main.go`: route and daily log
 - `views_home.templ`: banner placeholder
 - `kiosk.ts`, `kiosk.css`: load the new files
@@ -129,7 +162,7 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 ### Flow
 
 1. The page requests `/birthday` on load and every 60 seconds, as the weather does. The request includes the page's album settings.
-2. The response holds the banner. It is empty when there are none.
+2. The response holds the banner, with today's birthdays and anniversaries. It is empty when there are none.
 
 ### Who qualifies
 
@@ -160,12 +193,14 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 - Every wording case and ordinal
 - Who qualifies: 2 and 3 photos, excluded, no name, no birth date, no album
 - Settings from YAML and from environment variables
+- Anniversaries: English, Hebrew, after sunset, each calendar setting, the wedding year, no location, own wording, invalid entries, dates with and without quotes
 - Feature off: no extra requests and unchanged page
 
 **On the test container, using `test_date`**
 
 - [ ] English, Hebrew, both, and two-person banners
 - [ ] Banner clears the clock and weather at the real frames' font sizes
+- [ ] A birthday and an anniversary on the same day, on two lines
 - [ ] Banner changes at sunset and midnight without reloading
 - [ ] Birthday log lists the expected people
 - [ ] Runs for 24 hours without errors

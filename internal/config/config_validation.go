@@ -561,7 +561,8 @@ func (c *Config) checkOffline() {
 }
 
 // checkBirthdays cleans the birthday people lists, falls back to the default
-// for an invalid min_photos, and clears test_date if it is malformed or debug is off.
+// for an invalid min_photos, drops invalid anniversaries, and clears test_date
+// if it is malformed or debug is off.
 func (c *Config) checkBirthdays() {
 	if c.Birthdays.MinPhotos < 1 {
 		log.Warn("Invalid birthdays min_photos value. Using default: 3", "min_photos", c.Birthdays.MinPhotos)
@@ -572,6 +573,7 @@ func (c *Config) checkBirthdays() {
 	c.Birthdays.BornAfterSunset = c.cleanupSlice(c.Birthdays.BornAfterSunset, "PERSON_ID")
 	c.checkIDs("birthdays.excluded_people", c.Birthdays.ExcludedPeople, false, false)
 	c.checkIDs("birthdays.born_after_sunset", c.Birthdays.BornAfterSunset, false, false)
+	c.Birthdays.Anniversaries = validAnniversaries(c.Birthdays.Anniversaries)
 
 	if c.Birthdays.TestDate == "" {
 		return
@@ -587,6 +589,45 @@ func (c *Config) checkBirthdays() {
 		log.Warn("Invalid birthdays test_date. Ignoring it", "test_date", c.Birthdays.TestDate, "expected format", BirthdayTestDateLayout)
 		c.Birthdays.TestDate = ""
 	}
+}
+
+// validAnniversaries returns the anniversaries that can be shown, tidied up.
+// Entries are numbered from 1 in warnings, as names may be private.
+func validAnniversaries(anniversaries []Anniversary) []Anniversary {
+	var valid []Anniversary
+
+	for i, a := range anniversaries {
+		a.Names = strings.TrimSpace(a.Names)
+		a.Date = strings.TrimSpace(a.Date)
+		a.Message = strings.TrimSpace(a.Message)
+		a.Calendar = strings.ToLower(strings.TrimSpace(a.Calendar))
+		if a.Calendar == "" {
+			a.Calendar = AnniversaryBoth
+		}
+
+		entry := i + 1
+
+		if a.Names == "" {
+			log.Warn("Anniversary has no names. Ignoring it", "entry", entry)
+			continue
+		}
+
+		if _, err := time.Parse(AnniversaryDateLayout, a.Date); err != nil {
+			log.Warn("Invalid anniversary date. Ignoring it", "entry", entry, "date", a.Date, "expected format", "YYYY-MM-DD")
+			continue
+		}
+
+		switch a.Calendar {
+		case AnniversaryBoth, AnniversaryEnglish, AnniversaryHebrew:
+		default:
+			log.Warn("Invalid anniversary calendar. Ignoring it", "entry", entry, "calendar", a.Calendar, "expected", "both, english or hebrew")
+			continue
+		}
+
+		valid = append(valid, a)
+	}
+
+	return valid
 }
 
 func checkSchema(config map[string]any, level string) bool {

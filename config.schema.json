@@ -661,6 +661,38 @@
           },
           "description": "IDs of people whose Hebrew birth date is the day after their Immich birth date"
         },
+        "anniversaries": {
+          "type": "array",
+          "description": "Wedding anniversaries to show in the banner",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "names": {
+                "type": "string",
+                "description": "Who is celebrating, as shown in the banner, e.g. Moshe & Sarah"
+              },
+              "date": {
+                "type": "string",
+                "description": "The English wedding date, e.g. 2001-06-24"
+              },
+              "after_sunset": {
+                "type": "boolean",
+                "default": false,
+                "description": "The wedding was after sunset, so the Hebrew anniversary is a day later"
+              },
+              "calendar": {
+                "type": "string",
+                "default": "both",
+                "description": "Which anniversaries to show: both, english or hebrew"
+              },
+              "message": {
+                "type": "string",
+                "description": "Your own wording. {years}, {nth} and {calendar} are filled in, e.g. Happy {nth} Anniversary!"
+              }
+            }
+          }
+        },
         "test_date": {
           "type": "string",
           "description": "Pretend it is this date and time, e.g. 2027-03-14T19:30. Only used when debug is enabled"

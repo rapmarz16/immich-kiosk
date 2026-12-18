@@ -1,6 +1,9 @@
 package birthday
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestMessage(t *testing.T) {
 	sarah := Celebrant{Name: "Sarah", Age: 7, English: true}
@@ -49,5 +52,43 @@ func TestOrdinal(t *testing.T) {
 		if got := ordinal(n); got != want {
 			t.Errorf("ordinal(%d) = %q, want %q", n, got, want)
 		}
+	}
+}
+
+func TestLines(t *testing.T) {
+	sarah := Celebrant{Name: "Sarah", Age: 7, English: true}
+	moshe := Anniversary{Names: "Moshe & Sarah", Years: 25, English: true, Hebrew: true}
+	dina := Anniversary{Names: "Dina & Avi", Years: 1, Hebrew: true}
+	custom := Anniversary{Names: "Chana & Yosef", Years: 22, English: true, Message: "Mazel tov on your {nth} ({years} years, {calendar})!"}
+
+	tests := []struct {
+		name          string
+		celebrants    []Celebrant
+		anniversaries []Anniversary
+		want          []string
+	}{
+		{"nothing", nil, nil, nil},
+		{"birthday", []Celebrant{sarah}, nil, []string{"Happy 7th Birthday, Sarah! (English)"}},
+		{"anniversary", nil, []Anniversary{moshe}, []string{"Happy 25th Anniversary, Moshe & Sarah! (English & Hebrew)"}},
+		{"two anniversaries", nil, []Anniversary{dina, moshe}, []string{"Happy Anniversary, Dina & Avi\u00a0(1,\u00a0Hebrew) and Moshe & Sarah\u00a0(25,\u00a0English & Hebrew)!"}},
+		{"own wording", nil, []Anniversary{custom}, []string{"Mazel tov on your 22nd (22 years, English)!"}},
+		{
+			"birthday first, then anniversaries, then own wording",
+			[]Celebrant{sarah},
+			[]Anniversary{custom, moshe},
+			[]string{
+				"Happy 7th Birthday, Sarah! (English)",
+				"Happy 25th Anniversary, Moshe & Sarah! (English & Hebrew)",
+				"Mazel tov on your 22nd (22 years, English)!",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Lines(tt.celebrants, tt.anniversaries); !slices.Equal(got, tt.want) {
+				t.Errorf("Lines() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

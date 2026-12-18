@@ -1,20 +1,25 @@
 package partials
 
-import "github.com/damongolding/immich-kiosk/internal/birthday"
-
 // Birthday is the placeholder for the birthday banner. It is always requested
 // again, so the banner appears and disappears at midnight and sunset.
 templ Birthday() {
 	<div id="birthday-container" hx-post="/birthday" hx-swap="innerHTML" hx-trigger="load, every 60s"></div>
 }
 
-// BirthdayBanner renders the banner, or nothing without any birthdays.
-// birthday.ts fits it between the clock and the weather.
-templ BirthdayBanner(celebrants []birthday.Celebrant) {
-	if len(celebrants) > 0 {
+// BirthdayBanner renders the banner, one line for each of birthday.Lines, or
+// nothing without any lines. birthday.ts fits it between the clock and the weather.
+templ BirthdayBanner(lines []string) {
+	if len(lines) > 0 {
 		<div class="birthday">
 			<div class="birthday--pill">
-				<span class="birthday--message">{ birthday.Message(celebrants) }</span>
+				<span class="birthday--message">
+					for i, line := range lines {
+						if i > 0 {
+							<br/>
+						}
+						{ line }
+					}
+				</span>
 			</div>
 		</div>
 	}

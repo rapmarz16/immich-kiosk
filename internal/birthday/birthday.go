@@ -88,7 +88,8 @@ func (c *Calendar) On(now time.Time, people []Person) []Celebrant {
 		}
 
 		if hebrewOK {
-			if age, ok := c.hebrewBirthday(today, p); ok {
+			_, afterSunset := c.bornAfterSunset[p.ID]
+			if age, ok := hebrewAnniversary(today, p.BirthDate, afterSunset, "personID", p.ID); ok {
 				celebrant.Hebrew = true
 				// Both ages are the same when both birthdays share a day.
 				celebrant.Age = age
@@ -135,31 +136,32 @@ func isLeapYear(year int) bool {
 	return year%4 == 0 && (year%100 != 0 || year%400 == 0)
 }
 
-// hebrewBirthday returns the Hebrew age turned today, and false if it isn't
-// their Hebrew birthday.
-func (c *Calendar) hebrewBirthday(today hdate.HDate, p Person) (int, bool) {
-	birth, err := hdate.FromTime(p.BirthDate)
+// hebrewAnniversary returns the Hebrew years since date, and false if today
+// isn't its Hebrew anniversary. afterSunset moves the Hebrew date a day later.
+// logKey and logValue say whose date it is in warnings.
+func hebrewAnniversary(today hdate.HDate, date time.Time, afterSunset bool, logKey, logValue string) (int, bool) {
+	start, err := hdate.FromTime(date)
 	if err != nil {
-		log.Warn("converting birth date", "personID", p.ID, "err", err)
+		log.Warn("converting date to a Hebrew date", logKey, logValue, "err", err)
 		return 0, false
 	}
 
-	if _, ok := c.bornAfterSunset[p.ID]; ok {
-		birth = birth.Next()
+	if afterSunset {
+		start = start.Next()
 	}
 
-	age := today.Year() - birth.Year()
-	if age < 1 {
+	years := today.Year() - start.Year()
+	if years < 1 {
 		return 0, false
 	}
 
-	birthday, err := hdate.BirthdayOrAnniversary(today.Year(), birth)
+	anniversary, err := hdate.BirthdayOrAnniversary(today.Year(), start)
 	if err != nil {
-		log.Warn("calculating Hebrew birthday", "personID", p.ID, "err", err)
+		log.Warn("calculating Hebrew anniversary", logKey, logValue, "err", err)
 		return 0, false
 	}
 
-	return age, birthday.Abs() == today.Abs()
+	return years, anniversary.Abs() == today.Abs()
 }
 
 // hebrewDate returns the Hebrew date at now, which changes at sunset.

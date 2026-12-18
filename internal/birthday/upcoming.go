@@ -78,11 +78,41 @@ func (f *Finder) Upcoming(ctx context.Context, cfg config.Config) ([]Upcoming, e
 	return upcoming, errors.Join(errs...)
 }
 
-// LogUpcoming logs the upcoming birthdays and whether each will be shown. It
-// uses log.Print so they appear at every log level.
+// UpcomingAnniversary is an anniversary in the next few weeks.
+type UpcomingAnniversary struct {
+	Anniversary
+
+	Date time.Time // Hebrew anniversaries start at sunset the evening before
+}
+
+// UpcomingAnniversaries returns the anniversaries from today until upcomingDays
+// from now.
+func UpcomingAnniversaries(cfg config.Config) []UpcomingAnniversary {
+	calendar := NewCalendar(cfg.Birthdays, cfg.Weather)
+	now := calendar.Now()
+
+	var upcoming []UpcomingAnniversary
+
+	for day := range upcomingDays + 1 {
+		noon := time.Date(now.Year(), now.Month(), now.Day()+day, 12, 0, 0, 0, now.Location())
+
+		for _, a := range calendar.Anniversaries(noon, cfg.Birthdays.Anniversaries) {
+			upcoming = append(upcoming, UpcomingAnniversary{Anniversary: a, Date: noon})
+		}
+	}
+
+	return upcoming
+}
+
+// LogUpcoming logs the upcoming birthdays and whether each will be shown, then
+// the upcoming anniversaries. It uses log.Print so they appear at every log level.
 func (f *Finder) LogUpcoming(ctx context.Context, cfg config.Config) error {
 	if sunsetLocation(cfg.Weather.Locations) == nil {
-		log.Warn("Hebrew birthdays are off. They need a weather location with lat and lon to calculate sunset")
+		log.Warn("Hebrew birthdays and anniversaries are off. They need a weather location with lat and lon to calculate sunset")
+	}
+
+	if len(cfg.Birthdays.Anniversaries) > 0 {
+		defer logUpcomingAnniversaries(cfg)
 	}
 
 	upcoming, err := f.Upcoming(ctx, cfg)
@@ -116,6 +146,27 @@ func (f *Finder) LogUpcoming(ctx context.Context, cfg config.Config) error {
 	}
 
 	return err
+}
+
+func logUpcomingAnniversaries(cfg config.Config) {
+	upcoming := UpcomingAnniversaries(cfg)
+
+	log.Print("Upcoming anniversaries", "days", upcomingDays, "found", len(upcoming), "listed", len(cfg.Birthdays.Anniversaries))
+
+	for _, u := range upcoming {
+		wording := "standard"
+		if u.Message != "" {
+			wording = "own"
+		}
+
+		log.Print("Anniversary",
+			"date", u.Date.Format("Mon 2 Jan 2006"),
+			"names", u.Names,
+			"years", u.Years,
+			"calendar", u.calendars(),
+			"wording", wording,
+		)
+	}
 }
 
 // RunLog logs the upcoming birthdays now and just after each midnight, until

@@ -36,6 +36,7 @@ import (
 
 	"charm.land/log/v2"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
+	"github.com/go-viper/mapstructure/v2"
 	"github.com/goodsign/monday"
 	"github.com/mcuadros/go-defaults"
 	"github.com/spf13/viper"
@@ -95,9 +96,35 @@ type Birthdays struct {
 	ExcludedPeople []string `json:"excludedPeople" yaml:"excluded_people" mapstructure:"excluded_people" default:"[]" redact:"true"`
 	// BornAfterSunset are IDs of people whose Hebrew birth date is the day after their Immich birth date
 	BornAfterSunset []string `json:"bornAfterSunset" yaml:"born_after_sunset" mapstructure:"born_after_sunset" default:"[]" redact:"true"`
+	// Anniversaries are wedding anniversaries to show. They don't depend on photos
+	Anniversaries []Anniversary `json:"anniversaries" yaml:"anniversaries" mapstructure:"anniversaries" default:"[]"`
 	// TestDate replaces the current time, in BirthdayTestDateLayout. Only used when debug is enabled
 	TestDate string `json:"testDate" yaml:"test_date" mapstructure:"test_date" default:""`
 }
+
+// Anniversary is a wedding anniversary, shown in the birthday banner.
+type Anniversary struct {
+	// Names is who is celebrating, as shown in the banner, such as "Moshe & Sarah"
+	Names string `json:"names" yaml:"names" mapstructure:"names" redact:"true"`
+	// Date is the English wedding date, in AnniversaryDateLayout
+	Date string `json:"date" yaml:"date" mapstructure:"date" redact:"true"`
+	// AfterSunset moves the Hebrew anniversary one day later, for a wedding after sunset
+	AfterSunset bool `json:"afterSunset" yaml:"after_sunset" mapstructure:"after_sunset"`
+	// Calendar is which anniversaries to show: both (default), english or hebrew
+	Calendar string `json:"calendar" yaml:"calendar" mapstructure:"calendar"`
+	// Message replaces the standard wording. {years}, {nth} and {calendar} are filled in
+	Message string `json:"message" yaml:"message" mapstructure:"message" redact:"true"`
+}
+
+// Anniversary calendars.
+const (
+	AnniversaryBoth    = "both"
+	AnniversaryEnglish = "english"
+	AnniversaryHebrew  = "hebrew"
+)
+
+// AnniversaryDateLayout is the format of Anniversary.Date.
+const AnniversaryDateLayout = "2006-01-02"
 
 // BirthdayTestDateLayout is the format of Birthdays.TestDate.
 const BirthdayTestDateLayout = "2006-01-02T15:04"
@@ -773,7 +800,7 @@ func (c *Config) Load() error {
 		log.Fatal("Invalid configuration")
 	}
 
-	if err := c.V.Unmarshal(c); err != nil {
+	if err := c.V.Unmarshal(c, viper.DecodeHook(decodeHook())); err != nil {
 		log.Error("Environment can't be loaded", "err", err)
 		return err
 	}
@@ -1070,4 +1097,29 @@ func maskValue(src, dst reflect.Value) {
 	default:
 		dst.Set(reflect.Zero(dst.Type()))
 	}
+}
+
+// decodeHook is viper's default decode hook, plus timeToString.
+func decodeHook() mapstructure.DecodeHookFunc {
+	return mapstructure.ComposeDecodeHookFunc(
+		mapstructure.StringToTimeDurationHookFunc(),
+		mapstructure.StringToSliceHookFunc(","),
+		timeToString,
+	)
+}
+
+// timeToString turns a YAML date without quotes, such as an anniversary's
+// date: 2001-06-24, back into text. YAML reads it as a time, which a string
+// setting would otherwise refuse, stopping the whole config from loading.
+func timeToString(_ reflect.Type, to reflect.Type, data any) (any, error) {
+	t, ok := data.(time.Time)
+	if !ok || to.Kind() != reflect.String {
+		return data, nil
+	}
+
+	if t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 && t.Nanosecond() == 0 {
+		return t.Format(time.DateOnly), nil
+	}
+
+	return t.Format(BirthdayTestDateLayout), nil
 }

@@ -124,3 +124,38 @@ func TestCheckSchemaBirthdays(t *testing.T) {
 		})
 	}
 }
+
+func TestBirthdaysAnniversariesFromYAML(t *testing.T) {
+	dir := t.TempDir()
+	yaml := `birthdays:
+  anniversaries:
+    - names: " Moshe & Sarah "
+      date: 2001-06-24
+      after_sunset: true
+    - names: Dina & Avi
+      date: "1999-03-02"
+      calendar: Hebrew
+      message: "Happy {nth}!"
+    - names: ""
+      date: 2001-01-01
+    - names: Bad date
+      date: 24/06/2001
+    - names: Bad calendar
+      date: 2001-06-24
+      calendar: julian
+`
+	if err := os.WriteFile(dir+"/config.yaml", []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+
+	got := loadBirthdays(t, nil).Anniversaries
+
+	want := []Anniversary{
+		{Names: "Moshe & Sarah", Date: "2001-06-24", AfterSunset: true, Calendar: AnniversaryBoth},
+		{Names: "Dina & Avi", Date: "1999-03-02", Calendar: AnniversaryHebrew, Message: "Happy {nth}!"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Anniversaries = %+v, want %+v", got, want)
+	}
+}

@@ -168,7 +168,7 @@ more_info:
 #   parallel_downloads: 1
 #   expiration_hours: 0
 
-## Birthdays - show a banner on English and Hebrew birthdays
+## Birthdays - show a banner on English and Hebrew birthdays and anniversaries
 ## People need a name and birth date in Immich, and photos in the album(s) being shown
 # birthdays:
 #   enabled: false
@@ -177,6 +177,12 @@ more_info:
 #     - "PERSON_ID"
 #   born_after_sunset: # moves their Hebrew birthday one day later
 #     - "PERSON_ID"
+#   anniversaries: # shown on both the English and Hebrew anniversary
+#     - names: "Moshe & Sarah"
+#       date: 2001-06-24 # English wedding date
+#       after_sunset: true # wedding was after sunset, so the Hebrew date is a day later
+#       calendar: both # both, english or hebrew
+#       message: "Happy {nth} Anniversary!" # optional. {years}, {nth} and {calendar} are filled in
 #   test_date: "" # e.g. "2027-03-14T19:30". Only works when debug is true
 
 ## Options that can NOT be changed via url params

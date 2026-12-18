@@ -23,8 +23,9 @@ export function initBirthday(): void {
 }
 
 /**
- * Tries one line of text, then two, then smaller text. If none of them fit
- * beside the clock and weather, the banner goes below them.
+ * Tries each line of the message unwrapped, then wrapped onto two lines, then
+ * smaller text. If none of them fit beside the clock and weather, the banner
+ * goes below them.
  */
 function fitBanner(container: HTMLElement): void {
     const banner = container.querySelector<HTMLElement>(".birthday");
@@ -33,6 +34,9 @@ function fitBanner(container: HTMLElement): void {
     if (!banner || !message || screenWidth === 0) return;
 
     banner.style.top = "";
+
+    // Birthdays and anniversaries each have a line.
+    const lines = message.querySelectorAll("br").length + 1;
 
     const gap = rootFontSize();
     const clock = contentRect(document.getElementById("clock"));
@@ -43,17 +47,22 @@ function fitBanner(container: HTMLElement): void {
     const right = weather ? weather.left - gap : screenWidth - gap;
 
     if (
-        !fitWidth(banner, message, 1, 1, right - left) &&
+        !fitWidth(banner, message, 1, lines, lines, right - left) &&
         !SCALES.some((scale) =>
-            fitWidth(banner, message, scale, 2, right - left),
+            fitWidth(banner, message, scale, lines, lines * 2, right - left),
         )
     ) {
         const width = screenWidth - gap * 2;
-        if (!SCALES.some((scale) => fitWidth(banner, message, scale, 2, width)))
+        if (
+            !SCALES.some((scale) =>
+                fitWidth(banner, message, scale, lines, lines * 2, width),
+            )
+        )
             fitWidth(
                 banner,
                 message,
                 SCALES[SCALES.length - 1],
+                lines,
                 Number.POSITIVE_INFINITY,
                 width,
             );
@@ -69,11 +78,15 @@ function fitBanner(container: HTMLElement): void {
     }
 }
 
-/** Sizes the banner and returns whether the message fits in maxLines. */
+/**
+ * Sizes the banner and returns whether the message, which has the given number
+ * of lines, fits in maxLines. With no more lines to spare, they don't wrap.
+ */
 function fitWidth(
     banner: HTMLElement,
     message: HTMLElement,
     scale: number,
+    lines: number,
     maxLines: number,
     maxWidth: number,
 ): boolean {
@@ -82,7 +95,7 @@ function fitWidth(
     banner.style.fontSize = `${1.25 * scale}rem`;
     banner.style.maxWidth = `${maxWidth}px`;
     message.style.width = "";
-    message.style.whiteSpace = maxLines === 1 ? "nowrap" : "";
+    message.style.whiteSpace = maxLines === lines ? "nowrap" : "";
 
     const text = contentRect(message);
     if (!text) return false;

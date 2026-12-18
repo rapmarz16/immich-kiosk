@@ -12,7 +12,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/templates/partials"
 )
 
-// Birthday returns the banner for today's birthdays. With no birthdays the body
+// Birthday returns the banner for today's birthdays and anniversaries. With none, the body
 // is empty, but the status is still 200 as htmx wouldn't clear the banner on a 204.
 func Birthday(baseConfig *config.Config, com *common.Common, finder *birthday.Finder) echo.HandlerFunc {
 	return func(c *echo.Context) error {
@@ -35,7 +35,8 @@ func Birthday(baseConfig *config.Config, com *common.Common, finder *birthday.Fi
 		// The results are shared between clients, so a client that disconnects
 		// must not cancel the lookup.
 		celebrants := finder.Today(com.Context(), requestData.RequestConfig)
+		anniversaries := birthday.AnniversariesToday(requestData.RequestConfig)
 
-		return Render(c, http.StatusOK, partials.BirthdayBanner(celebrants))
+		return Render(c, http.StatusOK, partials.BirthdayBanner(birthday.Lines(celebrants, anniversaries)))
 	}
 }

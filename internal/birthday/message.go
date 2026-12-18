@@ -39,14 +39,76 @@ func isolate(name string) string {
 
 // calendars names the calendar(s) the birthday falls in.
 func (c Celebrant) calendars() string {
+	return calendarNames(c.English, c.Hebrew)
+}
+
+// calendars names the calendar(s) the anniversary falls in.
+func (a Anniversary) calendars() string {
+	return calendarNames(a.English, a.Hebrew)
+}
+
+func calendarNames(english, hebrew bool) string {
 	switch {
-	case c.English && c.Hebrew:
+	case english && hebrew:
 		return "English & Hebrew"
-	case c.Hebrew:
+	case hebrew:
 		return "Hebrew"
 	default:
 		return "English"
 	}
+}
+
+// Lines returns the banner's lines: the birthdays, then the anniversaries in
+// the standard wording, then each anniversary with its own wording.
+func Lines(celebrants []Celebrant, anniversaries []Anniversary) []string {
+	var lines []string
+
+	if line := Message(celebrants); line != "" {
+		lines = append(lines, line)
+	}
+
+	var standard []Anniversary
+	var custom []string
+
+	for _, a := range anniversaries {
+		if a.Message == "" {
+			standard = append(standard, a)
+			continue
+		}
+
+		custom = append(custom, strings.NewReplacer(
+			"{years}", strconv.Itoa(a.Years),
+			"{nth}", ordinal(a.Years),
+			"{calendar}", a.calendars(),
+		).Replace(a.Message))
+	}
+
+	if line := anniversaryMessage(standard); line != "" {
+		lines = append(lines, line)
+	}
+
+	return append(lines, custom...)
+}
+
+// anniversaryMessage returns the standard text for the anniversaries, or "" if
+// there are none.
+func anniversaryMessage(anniversaries []Anniversary) string {
+	switch len(anniversaries) {
+	case 0:
+		return ""
+	case 1:
+		a := anniversaries[0]
+		return fmt.Sprintf("Happy %s Anniversary, %s! (%s)", ordinal(a.Years), isolate(a.Names), a.calendars())
+	}
+
+	parts := make([]string, len(anniversaries))
+	for i, a := range anniversaries {
+		parts[i] = fmt.Sprintf("%s\u00a0(%d,\u00a0%s)", isolate(a.Names), a.Years, a.calendars())
+	}
+
+	last := len(parts) - 1
+
+	return fmt.Sprintf("Happy Anniversary, %s and %s!", strings.Join(parts[:last], ", "), parts[last])
 }
 
 // ordinal returns n with its English suffix, such as 1st, 12th or 23rd.
