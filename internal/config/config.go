@@ -84,7 +84,7 @@ type OfflineMode struct {
 	Enabled bool `yaml:"enabled" mapstructure:"enabled" default:"false"`
 }
 
-// Birthdays configures the birthday banner and balloons.
+// Birthdays configures the birthday banner.
 // These settings can't be changed via URL queries.
 type Birthdays struct {
 	// Enabled indicates whether birthdays are shown

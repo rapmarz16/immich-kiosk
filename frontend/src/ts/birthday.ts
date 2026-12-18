@@ -1,23 +1,15 @@
-import { drawBalloons } from "./birthday-balloons";
-import { contentRect, svgPath } from "./birthday-utils";
-
 /** Text sizes to try, largest first. */
 const SCALES = [1, 0.9, 0.8, 0.7];
 
-const FLAG_COLOURS = ["#D4537E", "#EF9F27", "#1D9E75", "#378ADD"];
-
 /**
- * Fits the birthday banner between the clock and weather, and adds balloons to
- * the photos. Both are redone when anything they have to fit around changes.
+ * Fits the birthday banner between the clock and weather, again whenever
+ * either of them changes size.
  */
 export function initBirthday(): void {
     const container = document.getElementById("birthday-container");
     if (!container) return;
 
-    const refit = () => {
-        fitBanner(container);
-        drawBalloons();
-    };
+    const refit = () => fitBanner(container);
 
     container.addEventListener("htmx:afterSwap", refit);
     window.addEventListener("resize", refit);
@@ -28,10 +20,6 @@ export function initBirthday(): void {
         const element = document.getElementById(id);
         if (element) observer.observe(element);
     }
-
-    const kiosk = document.getElementById("kiosk");
-    if (kiosk)
-        new MutationObserver(drawBalloons).observe(kiosk, { childList: true });
 }
 
 /**
@@ -79,8 +67,6 @@ function fitBanner(container: HTMLElement): void {
         const furthest = right - banner.offsetWidth;
         banner.style.left = `${Math.max(left, Math.min(centred, furthest))}px`;
     }
-
-    drawBunting(banner);
 }
 
 /** Sizes the banner and returns whether the message fits in maxLines. */
@@ -112,41 +98,19 @@ function fitWidth(
     return fits;
 }
 
-/** Draws a string of flags along the bottom of the banner. */
-function drawBunting(banner: HTMLElement): void {
-    const bunting = banner.querySelector<SVGElement>(".birthday--bunting");
-    if (!bunting) return;
-
-    const em = Number.parseFloat(getComputedStyle(banner).fontSize);
-    const start = em * 1.5;
-    const length = banner.offsetWidth - start * 2;
-    const sag = em * 0.4;
-    const flag = em * 0.45;
-    const count = Math.max(1, Math.floor(length / (em * 1.5)));
-
-    const string = svgPath(
-        `M${start} 0Q${start + length / 2} ${sag * 2} ${start + length} 0`,
-    );
-    string.setAttribute("fill", "none");
-    string.setAttribute("stroke", "#fff");
-    string.setAttribute("stroke-width", `${em * 0.08}`);
-
-    const flags = Array.from({ length: count }, (_, i) => {
-        const along = (i + 0.5) / count;
-        const x = start + along * length;
-        const y = sag * 4 * along * (1 - along);
-        const path = svgPath(
-            `M${x - flag} ${y}H${x + flag}L${x} ${y + flag * 1.75}Z`,
-        );
-        path.setAttribute("fill", FLAG_COLOURS[i % FLAG_COLOURS.length]);
-        return path;
-    });
-
-    bunting.replaceChildren(string, ...flags);
-}
-
 function rootFontSize(): number {
     return Number.parseFloat(
         getComputedStyle(document.documentElement).fontSize,
     );
+}
+
+/** Returns the area an element's content covers, or null if it has none. */
+function contentRect(element: Element | null): DOMRect | null {
+    if (!element) return null;
+
+    const range = document.createRange();
+    range.selectNodeContents(element);
+
+    const rect = range.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 ? rect : null;
 }

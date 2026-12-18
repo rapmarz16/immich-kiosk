@@ -168,7 +168,7 @@ more_info:
 #   parallel_downloads: 1
 #   expiration_hours: 0
 
-## Birthdays - show a banner and balloons on English and Hebrew birthdays
+## Birthdays - show a banner on English and Hebrew birthdays
 ## People need a name and birth date in Immich, and photos in the album(s) being shown
 # birthdays:
 #   enabled: false

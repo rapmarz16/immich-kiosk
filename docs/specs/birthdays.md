@@ -5,17 +5,14 @@ Written against upstream `main` at `527ab9b7`.
 
 ## 1. What it does
 
-On someone's English or Hebrew birthday, the frame shows:
+On someone's English or Hebrew birthday, the frame shows **a banner, all day**, with their name, the age they are turning and which birthday it is.
 
-- **A banner, all day**, with their name, the age they are turning and which birthday it is.
-- **A balloon with their name** beside them in any still photo they appear in.
-
-It uses the faces, names and birth dates already in Immich. Kiosk does no face recognition itself.
+It uses the names and birth dates already in Immich.
 
 ### Not included
 
 - Changing which photos are shown, or how often
-- Balloons on videos or live photos (the banner still shows)
+- Balloons or other decorations on the photos. Balloons beside the birthday person were built and tried on the test frame, then removed as too much.
 - Animation, confetti or sound
 - The retired zmanim overlay
 - A pull request to upstream
@@ -62,9 +59,9 @@ All times use the container's `TZ`.
 
 ## 4. Banner
 
-![Mock-up; A4 is the chosen style](birthdays-mockup.png)
+![Early mock-up; the banner is now the plain pill without decorations](birthdays-mockup.png)
 
-**Style A4:** soft dark pill, white text, cake inside the left end, party hat on the top right corner, bunting hanging underneath. The artwork is inline SVG and does not move.
+**Plain pill:** soft dark pill with white text, and nothing else. Style A4's cake, party hat and bunting were built, then removed as too much.
 
 ### Wording
 
@@ -87,38 +84,7 @@ All times use the container's `TZ`.
 - If it does not fit, wrap to two lines, then shrink the text. If it still does not fit, as on a narrow portrait screen, move it below the clock.
 - Hidden when `disable_ui` is on and during sleep mode. It dims with the other elements for burn-in protection.
 
-## 5. Balloons
-
-One balloon for each birthday person, in every still photo on screen, including both halves of split view. It carries their name and a string leading towards their head. Colours are assigned in a fixed order, so people in the same photo differ.
-
-### Placement
-
-1. Map Immich's face boxes to screen positions, allowing for image size, `image_fit` and the crop.
-2. Skip the balloon if the person's face is cropped out of view.
-3. Try a full-size balloon above the head, then up and to the right, then up and to the left.
-4. Try beside the head, on the right and then the left.
-   Then try level with the face, on the right and then the left, with the string down to the shoulder. This is for faces near the top of the screen.
-5. Try the same seven spots with a smaller balloon. It has the name only if the name can be at least as big as the photo details (people and date) would be at the default text size of 100%.
-A spot is skipped if the end of the string is not clearly closer to the birthday person than to anyone else.
-6. If nothing fits, show no balloon.
-
-A spot is valid only if the balloon **and its string**:
-
-- stay inside that photo's part of the screen
-- do not cover any detected face, named or not
-- do not overlap the banner, clock, weather, photo details or another balloon
-
-Balloon size follows face size, with a minimum and maximum. If a name does not fit at a readable size, leave it off. If a person has more than one face box in a photo, use the largest.
-
-Recalculate when the image loads and when the screen is resized.
-
-### When there are no balloons
-
-- Videos
-- Photos that play as live photos (`live_photos` is on and the photo has a motion clip)
-- Zoom effects (`zoom`, `smart-zoom`), because the photo would move away from the balloon
-
-## 6. Settings
+## 5. Settings
 
 ```yaml
 birthdays:
@@ -139,7 +105,7 @@ birthdays:
 
 These cannot be changed through the URL. With `enabled: false`, there are no extra Immich requests and no change to the page.
 
-## 7. How to build it
+## 6. How to build it
 
 Keep the code in new files with few edits to existing ones, so upstream updates merge easily.
 
@@ -151,8 +117,6 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 | `internal/routes/routes_birthday.go` | `/birthday` endpoint |
 | `internal/templates/partials/birthday.templ` | Banner |
 | `frontend/src/ts/birthday.ts` | Banner placement |
-| `frontend/src/ts/birthday-balloons.ts` | Balloon placement |
-| `frontend/src/ts/birthday-utils.ts` | Shared helpers |
 | `frontend/src/css/birthday.css` | Styling |
 
 ### Small edits
@@ -160,18 +124,12 @@ Keep the code in new files with few edits to existing ones, so upstream updates 
 - `internal/config/config.go`, `config.schema.json`, `config.example.yaml`: settings and environment variables
 - `main.go`: route and daily log
 - `views_home.templ`: banner placeholder
-- `layout.templ`: face data on still photos
-- `routes_asset_helpers.go` (`handleFaceProcessing`): also fetch faces when birthdays are on
 - `kiosk.ts`, `kiosk.css`: load the new files
 
 ### Flow
 
 1. The page requests `/birthday` on load and every 60 seconds, as the weather does. The request includes the page's album settings.
-2. The response holds the banner and today's birthday person IDs. It is empty when there are none.
-3. Each still photo carries its face boxes and person IDs.
-4. The browser matches the two and draws the balloons.
-
-Matching in the browser matters. Photos are prepared ahead of time and can be revisited from history, so deciding on the server could leave a balloon up after midnight or sunset.
+2. The response holds the banner. It is empty when there are none.
 
 ### Who qualifies
 
@@ -186,16 +144,13 @@ Matching in the browser matters. Photos are prepared ahead of time and can be re
 - Birthday errors must never stop or delay the slideshow.
 - Escape names wherever they are shown.
 
-## 8. Checks during the build
+## 7. Checks during the build
 
 **Settled: one Immich account.** All album photos, including those added through upload links, belong to the same Immich user, and the frames use that user's API key. Every face is therefore in one list of people. If another Immich user ever adds photos to a frame's album, revisit this, because Immich keeps people separately for each user.
 
-Both were checked against Immich:
+**Combined search:** settled. Immich 3.4.3 combines person and album in one search. Sampled results had the right person and the right album.
 
-1. **Combined search:** settled. Immich 3.4.3 combines person and album in one search. Sampled results had the right person and the right album.
-2. **Face positions:** settled. Face boxes match the shape of Immich's preview images, including rotated phone photos. Some go slightly past the edge, so they are trimmed.
-
-## 9. Tests
+## 8. Tests
 
 **Automated**
 
@@ -205,31 +160,27 @@ Both were checked against Immich:
 - Every wording case and ordinal
 - Who qualifies: 2 and 3 photos, excluded, no name, no birth date, no album
 - Settings from YAML and from environment variables
-- Placement: `cover` and `contain`, split view, face near an edge, crowded photo, cropped-out person
 - Feature off: no extra requests and unchanged page
 
 **On the test container, using `test_date`**
 
 - [ ] English, Hebrew, both, and two-person banners
 - [ ] Banner clears the clock and weather at the real frames' font sizes
-- [ ] Balloons sit beside the right person in 20 or more real photos, with no face covered
-- [ ] No balloons on videos or live photos
 - [ ] Banner changes at sunset and midnight without reloading
 - [ ] Birthday log lists the expected people
 - [ ] Runs for 24 hours without errors
 
-## 10. Build order
+## 9. Build order
 
 1. Settings
 2. Date rules and wording, with tests
 3. Who qualifies, and the birthday log
 4. Banner
-5. Balloons
-6. Test container, then one frame, then the rest
+5. Test container, then one frame, then the rest
 
 Each step should be a small change that can be reviewed on its own.
 
-## 11. Release and upkeep
+## 10. Release and upkeep
 
 - Work on `feature/birthdays`, branched from an up-to-date `main`.
 - Keep the fork's `main` identical to upstream. To update, merge `main` into the feature branch, run the tests, and build a new image.
@@ -238,9 +189,8 @@ Each step should be a small change that can be reviewed on its own.
 - To undo, set `KIOSK_BIRTHDAYS_ENABLED=false` or switch the container back to the official image.
 - The fork is public. Never commit real names, person IDs, locations or container settings.
 
-## 12. Done when
+## 11. Done when
 
 - Each frame announces only people who meet section 2.
 - English and Hebrew birthdays start and end at the right times with the right ages.
-- No balloon covers a detected face.
 - The slideshow behaves as before on every other day.
