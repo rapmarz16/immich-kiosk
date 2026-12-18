@@ -97,7 +97,8 @@ One balloon for each birthday person, in every still photo on screen, including 
 2. Skip the balloon if the person's face is cropped out of view.
 3. Try a full-size balloon above the head, then up and to the right, then up and to the left.
 4. Try beside the head, on the right and then the left.
-5. Try the same five spots with a smaller balloon. It has the name only if the name can be at least as big as the photo details (people and date).
+   Then try level with the face, on the right and then the left, with the string down to the shoulder. This is for faces near the top of the screen.
+5. Try the same seven spots with a smaller balloon. It has the name only if the name can be at least as big as the photo details (people and date) would be at the default text size of 100%.
 A spot is skipped if the end of the string is not clearly closer to the birthday person than to anyone else.
 6. If nothing fits, show no balloon.
 

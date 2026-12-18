@@ -27,14 +27,18 @@ const SMALL_BALLOON = 0.6;
 
 /**
  * Where to try a balloon, best first. side is above the head (0), or to its
- * right (1) or left (-1). drop is how far down the face the string ends.
+ * right (1) or left (-1). drop is how far down the face the string ends. A
+ * level balloon is beside the face, for faces too near the top of the screen.
  */
 const SPOTS = [
-    { side: 0, drop: 0 },
-    { side: 1, drop: 0 },
-    { side: -1, drop: 0 },
-    { side: 1, drop: 0.9 },
-    { side: -1, drop: 0.9 },
+    { side: 0, drop: 0, level: false },
+    { side: 1, drop: 0, level: false },
+    { side: -1, drop: 0, level: false },
+    { side: 1, drop: 0.9, level: false },
+    { side: -1, drop: 0.9, level: false },
+    // Level with the face, with the string down to the shoulder.
+    { side: 1, drop: 0, level: true },
+    { side: -1, drop: 0, level: true },
 ];
 
 /** Draws balloons on every photo, replacing any that are already there. */
@@ -227,7 +231,7 @@ function findSpot(
 
 function balloonAt(
     face: Box,
-    { side, drop }: (typeof SPOTS)[number],
+    { side, drop, level }: (typeof SPOTS)[number],
     radius: number,
     small: boolean,
 ): Balloon {
@@ -238,7 +242,9 @@ function balloonAt(
             ? { x: (top.x1 + top.x2) / 2, y: top.y1 - space }
             : {
                   x: side > 0 ? top.x2 + space : top.x1 - space,
-                  y: face.y1 + (face.y2 - face.y1) * drop,
+                  y: level
+                      ? (face.y1 + face.y2) / 2 + radius * (STRETCH + 1.1)
+                      : face.y1 + (face.y2 - face.y1) * drop,
               };
     const centre = {
         x: end.x + side * radius * 1.1,
@@ -414,12 +420,13 @@ function nameLabel(
     );
     let smallest = Math.max(rem * 0.5, 11);
     if (small) {
-        // As big as the people and date at the bottom of the photo.
+        // As big as the people and date at the bottom of the photo would be
+        // at the default font_size of 100%.
         const details = document.querySelector(".asset--metadata");
         const detailsSize = details
             ? Number.parseFloat(getComputedStyle(details).fontSize)
             : rem;
-        smallest = Math.max(smallest, detailsSize || rem);
+        smallest = Math.max(smallest, ((detailsSize || rem) * 16) / rem);
     }
     if (!best || best.fontSize < smallest) return null;
 
