@@ -10,7 +10,8 @@ type Balloon = {
     radius: number;
     /** Start, bend and end of the string. The end is beside the head. */
     string: [Point, Point, Point];
-    named: boolean;
+    /** A small balloon only has the name if it is as big as the photo details. */
+    small: boolean;
 };
 
 /** Each birthday person has their own colour, in the order of the banner. */
@@ -93,7 +94,8 @@ function drawOnPhoto(layer: HTMLElement, people: Person[]): void {
             .sort((a, b) => size(b) - size(a))[0];
         if (!face) return;
 
-        const balloon = findSpot(face, area, blocked);
+        const others = placedFaces.filter((f) => f !== face).map(head);
+        const balloon = findSpot(face, area, blocked, others);
         if (!balloon) return;
 
         blocked.push(...balloonBoxes(balloon));
@@ -192,22 +194,31 @@ function restingPosition(element: HTMLElement): Point {
 }
 
 /** Tries a full-size balloon in each spot, then a smaller one without a name. */
-function findSpot(face: Box, area: Box, blocked: Box[]): Balloon | null {
+function findSpot(
+    face: Box,
+    area: Box,
+    blocked: Box[],
+    others: Box[],
+): Balloon | null {
     const shortSide = Math.min(area.x2, area.y2);
     const radius = Math.min(
         Math.max((face.y2 - face.y1) * 0.55, shortSide * 0.06),
         shortSide * 0.12,
     );
 
-    for (const named of [true, false]) {
+    for (const small of [false, true]) {
         for (const spot of SPOTS) {
             const balloon = balloonAt(
                 face,
                 spot,
-                named ? radius : radius * SMALL_BALLOON,
-                named,
+                small ? radius * SMALL_BALLOON : radius,
+                small,
             );
-            if (fits(balloon, area, blocked)) return balloon;
+            if (
+                fits(balloon, area, blocked) &&
+                pointsAt(balloon, head(face), others)
+            )
+                return balloon;
         }
     }
 
@@ -218,7 +229,7 @@ function balloonAt(
     face: Box,
     { side, drop }: (typeof SPOTS)[number],
     radius: number,
-    named: boolean,
+    small: boolean,
 ): Balloon {
     const space = radius * 0.2;
     const top = head(face);
@@ -239,7 +250,7 @@ function balloonAt(
         y: (start.y + end.y) / 2 + radius * 0.2,
     };
 
-    return { centre, radius, string: [start, bend, end], named };
+    return { centre, radius, string: [start, bend, end], small };
 }
 
 /** Returns the face with room for the hair and ears, which Immich leaves out. */
@@ -282,6 +293,22 @@ function fits(balloon: Balloon, area: Box, blocked: Box[]): boolean {
             box.x2 <= area.x2 - margin &&
             box.y2 <= area.y2 - margin &&
             !blocked.some((other) => overlaps(box, other)),
+    );
+}
+
+/** Returns whether the string clearly ends at this head and not another. */
+function pointsAt(balloon: Balloon, own: Box, others: Box[]): boolean {
+    const end = balloon.string[2];
+    const ownDistance = distance(end, own);
+    return others.every(
+        (other) => distance(end, other) >= ownDistance + balloon.radius * 0.3,
+    );
+}
+
+function distance(point: Point, box: Box): number {
+    return Math.hypot(
+        Math.max(box.x1 - point.x, 0, point.x - box.x2),
+        Math.max(box.y1 - point.y, 0, point.y - box.y2),
     );
 }
 
@@ -356,7 +383,7 @@ function draw(balloon: Balloon, name: string, colour: string): SVGGElement {
         }),
     );
 
-    const label = balloon.named ? nameLabel(balloon, name) : null;
+    const label = nameLabel(balloon, name);
     if (label) group.append(label);
 
     return group;
@@ -364,7 +391,7 @@ function draw(balloon: Balloon, name: string, colour: string): SVGGElement {
 
 /** Returns the name on one or two lines, or null if it would be too small. */
 function nameLabel(
-    { centre, radius }: Balloon,
+    { centre, radius, small }: Balloon,
     name: string,
 ): SVGTextElement | null {
     const words = name.trim().split(/\s+/);
@@ -385,7 +412,16 @@ function nameLabel(
     const rem = Number.parseFloat(
         getComputedStyle(document.documentElement).fontSize,
     );
-    if (!best || best.fontSize < Math.max(rem * 0.5, 11)) return null;
+    let smallest = Math.max(rem * 0.5, 11);
+    if (small) {
+        // As big as the people and date at the bottom of the photo.
+        const details = document.querySelector(".asset--metadata");
+        const detailsSize = details
+            ? Number.parseFloat(getComputedStyle(details).fontSize)
+            : rem;
+        smallest = Math.max(smallest, detailsSize || rem);
+    }
+    if (!best || best.fontSize < smallest) return null;
 
     const { lines, fontSize } = best;
     const text = svgElement("text", {

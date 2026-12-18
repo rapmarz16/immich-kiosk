@@ -97,7 +97,8 @@ One balloon for each birthday person, in every still photo on screen, including 
 2. Skip the balloon if the person's face is cropped out of view.
 3. Try a full-size balloon above the head, then up and to the right, then up and to the left.
 4. Try beside the head, on the right and then the left.
-5. Try the same five spots with a smaller balloon and no name.
+5. Try the same five spots with a smaller balloon. It has the name only if the name can be at least as big as the photo details (people and date).
+A spot is skipped if the end of the string is not clearly closer to the birthday person than to anyone else.
 6. If nothing fits, show no balloon.
 
 A spot is valid only if the balloon **and its string**:
